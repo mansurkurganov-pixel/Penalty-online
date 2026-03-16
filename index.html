@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚽ Пенальти - Красивая Игра</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e57c2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .app {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* ============ ВЫБОР КОМАНДЫ ============ */
+        .team-selection {
+            text-align: center;
+        }
+
+        .title {
+            font-size: 4em;
+            font-weight: bold;
+            color: white;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.3em;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 40px;
+        }
+
+        .teams-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .team-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .team-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .team-card.selected {
+            border-color: #FFD700;
+            background: linear-gradient(135deg, #FFFaCD 0%, #FFFACD 100%);
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .team-emoji {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .team-name {
+            font-size: 0.9em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* ============ ИГРА ============ */
+        .game-screen {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .match-header {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            color: white;
+        }
+
+        .team-info {
+            text-align: center;
+        }
+
+        .team-info .emoji {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .team-info .name {
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        .vs {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 0 20px;
+        }
+
+        .score-display {
+            font-size: 2.5em;
+            font-weight: bold;
+            letter-spacing: 10px;
+        }
+
+        .game-phase {
+            text-align: center;
+            font-size: 1.2em;
+            margin: 20px 0;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .pitch {
+            background: linear-gradient(180deg, #2d8659 0%, #1a5a35 100%);
+            border-radius: 15px;
+            padding: 40px;
+            margin: 30px 0;
+            position: relative;
+            min-height: 500px;
+            border: 5px solid #fff;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .field-line {
+            border-top: 2px dashed white;
+            opacity: 0.5;
+            margin: 20px 0;
+        }
+
+        .goal-area {
+            position: relative;
+            height: 200px;
+        }
+
+        .goal-frame {
+            position: relative;
+            width: 100%;
+            height: 180px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+            border: 4px solid white;
+            border-radius: 5px;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.3), 0 0 20px rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .goal-net {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                repeating-linear-gradient(0deg, transparent, transparent 10px, rgba(255, 255, 255, 0.1) 10px, rgba(255, 255, 255, 0.1) 11px),
+                repeating-linear-gradient(90deg, transparent, transparent 10px, rgba(255, 255, 255, 0.1) 10px, rgba(255, 255, 255, 0.1) 11px);
+            pointer-events: none;
+        }
+
+        .goal-zones {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 0;
+            z-index: 10;
+        }
+
+        .zone-btn {
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: transparent;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 2.5em;
+            font-weight: bold;
+            border-radius: 0;
+        }
+
+        .zone-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .zone-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .zone-btn.selected {
+            background: rgba(255, 215, 0, 0.3);
+            border: 2px solid #FFD700;
+            box-shadow: inset 0 0 10px rgba(255, 215, 0, 0.3);
+        }
+
+        .goalkeeper {
+            position: absolute;
+            font-size: 5em;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            transition: all 0.2s ease;
+            bottom: 5px;
+        }
+
+        .goalkeeper.diving-left {
+            animation: diveLeft 0.6s ease;
+        }
+
+        .goalkeeper.diving-right {
+            animation: diveRight 0.6s ease;
+        }
+
+        @keyframes diveLeft {
+            0% { left: 50%; }
+            50% { left: 20%; transform: translateX(-50%) rotateZ(-30deg); }
+            100% { left: 20%; transform: translateX(-50%) rotateZ(-30deg); }
+        }
+
+        @keyframes diveRight {
+            0% { left: 50%; }
+            50% { left: 80%; transform: translateX(-50%) rotateZ(30deg); }
+            100% { left: 80%; transform: translateX(-50%) rotateZ(30deg); }
+        }
+
+        .ball {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background: radial-gradient(circle at 30% 30%, white, #f0f0f0);
+            border-radius: 50%;
+            bottom: 200px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 2;
+            opacity: 0;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .ball.flying {
+            animation: ballFly 0.8s ease-out forwards;
+        }
+
+        @keyframes ballFly {
+            0% {
+                bottom: 200px;
+                left: 50%;
+                opacity: 1;
+            }
+            50% {
+                bottom: 350px;
+            }
+            100% {
+                bottom: 420px;
+                opacity: 1;
+            }
+        }
+
+        .ball.zone-1 {
+            animation: ballFlyZone1 0.8s ease-out forwards !important;
+        }
+
+        .ball.zone-2 {
+            animation: ballFlyZone2 0.8s ease-out forwards !important;
+        }
+
+        .ball.zone-3 {
+            animation: ballFlyZone3 0.8s ease-out forwards !important;
+        }
+
+        .ball.zone-4 {
+            animation: ballFlyZone4 0.8s ease-out forwards !important;
+        }
+
+        @keyframes ballFlyZone1 {
+            0% {
+                bottom: 200px;
+                left: 50%;
+                opacity: 1;
+            }
+            50% {
+                bottom: 350px;
+                left: 20%;
+            }
+            100% {
+                bottom: 420px;
+                left: 20%;
+                opacity: 1;
+            }
+        }
+
+        @keyframes ballFlyZone2 {
+            0% {
+                bottom: 200px;
+                left: 50%;
+                opacity: 1;
+            }
+            50% {
+                bottom: 350px;
+                left: 80%;
+            }
+            100% {
+                bottom: 420px;
+                left: 80%;
+                opacity: 1;
+            }
+        }
+
+        @keyframes ballFlyZone3 {
+            0% {
+                bottom: 200px;
+                left: 50%;
+                opacity: 1;
+            }
+            50% {
+                bottom: 300px;
+                left: 20%;
+            }
+            100% {
+                bottom: 50px;
+                left: 20%;
+                opacity: 1;
+            }
+        }
+
+        @keyframes ballFlyZone4 {
+            0% {
+                bottom: 200px;
+                left: 50%;
+                opacity: 1;
+            }
+            50% {
+                bottom: 300px;
+                left: 80%;
+            }
+            100% {
+                bottom: 50px;
+                left: 80%;
+                opacity: 1;
+            }
+        }
+
+        .zone-label {
+            font-size: 0.7em;
+            margin-top: 5px;
+        }
+
+        /* ============ РЕЗУЛЬТАТ ============ */
+        .result-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .result-modal.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            animation: popIn 0.5s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .result-emoji {
+            font-size: 4em;
+            margin: 20px 0;
+        }
+
+        .result-title {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 15px 0;
+            color: #333;
+        }
+
+        .result-message {
+            font-size: 1.1em;
+            color: #666;
+            margin: 15px 0;
+        }
+
+        .result-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 25px 0;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .buttons-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-continue {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-continue:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .btn-home {
+            background: #999;
+            color: white;
+        }
+
+        .btn-home:hover {
+            background: #777;
+            transform: translateY(-2px);
+        }
+
+        .phase-label {
+            font-size: 0.9em;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2.5em;
+            }
+
+            .teams-container {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .pitch {
+                padding: 20px;
+                min-height: 400px;
+            }
+
+            .goalkeeper {
+                font-size: 3em;
+            }
+
+            .zone-btn {
+                padding: 15px;
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- ЭКРАН ВЫБОРА КОМАНДЫ -->
+        <div id="teamScreen" class="screen active">
+            <div class="team-selection">
+                <div class="title">⚽ ПЕНАЛЬТИ ⚽</div>
+                <div class="subtitle">Выбери свою команду</div>
+                <div class="teams-container" id="teamsContainer"></div>
+            </div>
+        </div>
+
+        <!-- ЭКРАН ИГРЫ -->
+        <div id="gameScreen" class="screen">
+            <div class="game-screen">
+                <!-- Заголовок матча -->
+                <div class="match-header">
+                    <div class="team-info">
+                        <div class="emoji" id="playerTeamEmoji"></div>
+                        <div class="name" id="playerTeamName"></div>
+                    </div>
+                    <div>
+                        <div class="score-display" id="scoreDisplay">0 - 0</div>
+                    </div>
+                    <div class="team-info">
+                        <div class="emoji" id="botTeamEmoji"></div>
+                        <div class="name" id="botTeamName"></div>
+                    </div>
+                </div>
+
+                <div class="game-phase" id="gamePhase">ТВОЙ УДАР</div>
+
+                <!-- Поле -->
+                <div class="pitch">
+                    <div class="goal-area">
+                        <div class="goal-frame">
+                            <div class="goal-net"></div>
+                            <div class="goal-zones" id="goalZones"></div>
+                            <div class="goalkeeper" id="goalkeeper">🧤</div>
+                        </div>
+                    </div>
+
+                    <div class="field-line"></div>
+
+                    <div class="goal-area" style="position: relative;">
+                        <div class="ball" id="ball"></div>
+                    </div>
+                </div>
+
+                <!-- Управление -->
+                <div id="controlsContainer">
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <div style="font-size: 1.2em; font-weight: bold; color: #667eea; margin-bottom: 20px;">
+                            Выбери угол ворот и нажми на кнопку!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- МОДАЛЬНОЕ ОКНО РЕЗУЛЬТАТА -->
+        <div class="result-modal" id="resultModal">
+            <div class="result-card">
+                <div class="result-emoji" id="resultEmoji"></div>
+                <div class="result-title" id="resultTitle"></div>
+                <div class="result-message" id="resultMessage"></div>
+                
+                <div class="result-stats">
+                    <div class="stat">
+                        <div class="stat-label">Твои голы</div>
+                        <div class="stat-value" id="playerGoals">0</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">Голы бота</div>
+                        <div class="stat-value" id="botGoals">0</div>
+                    </div>
+                </div>
+
+                <div class="buttons-group">
+                    <button class="btn btn-continue" onclick="game.continueGame()">Продолжить</button>
+                    <button class="btn btn-home" onclick="game.backToTeams()">Выбрать команду</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const TEAMS = [
+            { name: 'Real Madrid', emoji: '👑' },
+            { name: 'Barcelona', emoji: '🔵' },
+            { name: 'Arsenal', emoji: '🔴' },
+            { name: 'Chelsea', emoji: '💙' },
+            { name: 'Bayern Munich', emoji: '⚪' },
+            { name: 'PSG', emoji: '🔵' },
+            { name: 'Man United', emoji: '🔴' },
+            { name: 'Liverpool', emoji: '🔴' },
+            { name: 'AC Milan', emoji: '🔴' },
+            { name: 'Juventus', emoji: '⚫' },
+            { name: 'Inter Milan', emoji: '🔵' },
+            { name: 'Napoli', emoji: '💙' },
+            { name: 'Tottenham', emoji: '⚪' },
+            { name: 'Ajax', emoji: '🔴' },
+            { name: 'Dortmund', emoji: '💛' },
+            { name: 'Atlético Madrid', emoji: '🔴' }
+        ];
+
+        class PenaltyGame {
+            constructor() {
+                this.playerTeam = null;
+                this.botTeam = null;
+                this.playerScore = 0;
+                this.botScore = 0;
+                this.currentPhase = 'playerShoot'; // playerShoot, botShoot
+                this.selectedZone = null;
+                this.gameActive = false;
+                this.initTeams();
+            }
+
+            initTeams() {
+                const container = document.getElementById('teamsContainer');
+                container.innerHTML = '';
+                TEAMS.forEach((team, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'team-card';
+                    card.innerHTML = `
+                        <div class="team-emoji">${team.emoji}</div>
+                        <div class="team-name">${team.name}</div>
+                    `;
+                    card.onclick = () => this.selectTeam(team);
+                    container.appendChild(card);
+                });
+            }
+
+            selectTeam(team) {
+                this.playerTeam = team;
+                document.querySelectorAll('.team-card').forEach(c => c.classList.remove('selected'));
+                event.target.closest('.team-card').classList.add('selected');
+
+                setTimeout(() => {
+                    const randomIndex = Math.floor(Math.random() * TEAMS.length);
+                    this.botTeam = TEAMS[randomIndex];
+                    this.startGame();
+                }, 300);
+            }
+
+            startGame() {
+                document.getElementById('teamScreen').classList.remove('active');
+                document.getElementById('gameScreen').classList.add('active');
+
+                document.getElementById('playerTeamEmoji').textContent = this.playerTeam.emoji;
+                document.getElementById('playerTeamName').textContent = this.playerTeam.name;
+                document.getElementById('botTeamEmoji').textContent = this.botTeam.emoji;
+                document.getElementById('botTeamName').textContent = this.botTeam.name;
+
+                this.playerScore = 0;
+                this.botScore = 0;
+                this.updateScore();
+                this.preparePlayerShoot();
+            }
+
+            preparePlayerShoot() {
+                this.currentPhase = 'playerShoot';
+                this.gameActive = true;
+                this.selectedZone = null;
+                document.getElementById('gamePhase').textContent = 'ТВОЙ УДАР';
+                document.getElementById('gamePhase').style.color = '#4CAF50';
+                this.renderGoalZones(true);
+                document.getElementById('ball').className = 'ball';
+            }
+
+            renderGoalZones(isPlayer) {
+                const container = document.getElementById('goalZones');
+                container.innerHTML = '';
+
+                const zones = [
+                    { id: 1, emoji: '⬆️↙️' },
+                    { id: 2, emoji: '⬆️↗️' },
+                    { id: 3, emoji: '⬇️↙️' },
+                    { id: 4, emoji: '⬇️↗️' }
+                ];
+
+                zones.forEach(zone => {
+                    const btn = document.createElement('button');
+                    btn.className = 'zone-btn';
+                    btn.innerHTML = zone.emoji;
+                    btn.disabled = !this.gameActive;
+                    btn.onclick = () => {
+                        if (isPlayer) {
+                            this.playerShoot(zone.id);
+                        } else {
+                            this.defendZone(zone.id);
+                        }
+                    };
+                    container.appendChild(btn);
+                });
+            }
+
+            playerShoot(zone) {
+                this.selectedZone = zone;
+                this.gameActive = false;
+                this.renderGoalZones(true);
+                document.querySelectorAll('.zone-btn')[zone - 1].classList.add('selected');
+
+                setTimeout(() => {
+                    this.executeShoot(true, zone);
+                }, 500);
+            }
+
+            executeShoot(isPlayer, shootZone) {
+                const ball = document.getElementById('ball');
+                const goalkeeper = document.getElementById('goalkeeper');
+                
+                // Анимация полета мяча в нужный угол
+                ball.classList.add('zone-' + shootZone);
+
+                setTimeout(() => {
+                    if (isPlayer) {
+                        this.botDefend(shootZone);
+                    } else {
+                        this.playerDefend(shootZone);
+                    }
+                }, 800);
+            }
+
+            botDefend(shootZone) {
+                const goalkeeper = document.getElementById('goalkeeper');
+                const botSaveZone = Math.floor(Math.random() * 4) + 1;
+                
+                // Если вратарь выбрал правильный угол - это спасение
+                const isSave = shootZone === botSaveZone;
+
+                // Вратарь прыгает в выбранный угол
+                if (botSaveZone === 1 || botSaveZone === 3) {
+                    goalkeeper.classList.add('diving-left');
+                } else {
+                    goalkeeper.classList.add('diving-right');
+                }
+
+                setTimeout(() => {
+                    goalkeeper.classList.remove('diving-left', 'diving-right');
+                    
+                    if (isSave) {
+                        this.showResult(true, false);
+                    } else {
+                        this.playerScore++;
+                        this.showResult(true, true);
+                    }
+                }, 600);
+            }
+
+            prepareBotShoot() {
+                this.currentPhase = 'botShoot';
+                this.gameActive = true;
+                this.selectedZone = null;
+                document.getElementById('gamePhase').textContent = 'ЗАЩИТА ОТ БОТА';
+                document.getElementById('gamePhase').style.color = '#f44336';
+                this.renderGoalZones(false);
+                
+                setTimeout(() => {
+                    const botZone = Math.floor(Math.random() * 4) + 1;
+                    this.executeShoot(false, botZone);
+                }, 1000);
+            }
+
+            defendZone(zone) {
+                this.selectedZone = zone;
+                this.gameActive = false;
+                this.renderGoalZones(false);
+                document.querySelectorAll('.zone-btn')[zone - 1].classList.add('selected');
+            }
+
+            playerDefend(shootZone) {
+                const goalkeeper = document.getElementById('goalkeeper');
+                
+                if (this.selectedZone === shootZone) {
+                    // Успешно отразил
+                    if (shootZone === 1 || shootZone === 3) {
+                        goalkeeper.classList.add('diving-left');
+                    } else {
+                        goalkeeper.classList.add('diving-right');
+                    }
+
+                    setTimeout(() => {
+                        goalkeeper.classList.remove('diving-left', 'diving-right');
+                        this.showResult(false, false);
+                    }, 600);
+                } else {
+                    // Гол
+                    this.botScore++;
+                    this.showResult(false, true);
+                }
+            }
+
+            updateScore() {
+                document.getElementById('scoreDisplay').textContent = `${this.playerScore} - ${this.botScore}`;
+                document.getElementById('playerGoals').textContent = this.playerScore;
+                document.getElementById('botGoals').textContent = this.botScore;
+            }
+
+            showResult(isPlayerTurn, isGoal) {
+                const modal = document.getElementById('resultModal');
+                const resultEmoji = document.getElementById('resultEmoji');
+                const resultTitle = document.getElementById('resultTitle');
+                const resultMessage = document.getElementById('resultMessage');
+
+                this.updateScore();
+
+                if (isPlayerTurn && isGoal) {
+                    resultEmoji.textContent = '🎉';
+                    resultTitle.textContent = 'ГОЛ!';
+                    resultMessage.textContent = 'Ты забил гол!';
+                } else if (isPlayerTurn && !isGoal) {
+                    resultEmoji.textContent = '🧤';
+                    resultTitle.textContent = 'ОТРАЖЕНО!';
+                    resultMessage.textContent = 'Вратарь отразил твой удар!';
+                } else if (!isPlayerTurn && isGoal) {
+                    resultEmoji.textContent = '😞';
+                    resultTitle.textContent = 'ГОЛ!';
+                    resultMessage.textContent = 'Бот забил гол!';
+                } else {
+                    resultEmoji.textContent = '😎';
+                    resultTitle.textContent = 'СПАСЕНО!';
+                    resultMessage.textContent = 'Ты отразил удар!';
+                }
+
+                modal.classList.add('active');
+            }
+
+            continueGame() {
+                document.getElementById('resultModal').classList.remove('active');
+                const ball = document.getElementById('ball');
+                ball.className = 'ball';
+
+                if (this.currentPhase === 'playerShoot') {
+                    this.prepareBotShoot();
+                } else {
+                    this.preparePlayerShoot();
+                }
+            }
+
+            backToTeams() {
+                document.getElementById('resultModal').classList.remove('active');
+                document.getElementById('gameScreen').classList.remove('active');
+                document.getElementById('teamScreen').classList.add('active');
+                document.querySelectorAll('.team-card').forEach(c => c.classList.remove('selected'));
+                this.gameActive = false;
+            }
+        }
+
+        const game = new PenaltyGame();
+    </script>
+</body>
+</html>
